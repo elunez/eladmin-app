@@ -1,0 +1,41 @@
+{
+  "name": "eladmin-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ELADMIN 移动端跨平台管理控制台（uni-app Vue 3 + TypeScript + Vite，兼容 eladmin-mp / eladmin-jpa）",
+  "author": "Zheng Jie",
+  "license": "Apache-2.0",
+  "scripts": {
+    "dev:h5": "uni",
+    "dev:app": "uni -p app",
+    "dev:mp-weixin": "uni -p mp-weixin",
+    "build:h5": "uni build",
+    "build:app": "uni build -p app",
+    "build:mp-weixin": "uni build -p mp-weixin",
+    "type-check": "vue-tsc --noEmit"
+  },
+  "dependencies": {
+    "@dcloudio/uni-app": "3.0.0-4080720251210001",
+    "@dcloudio/uni-app-plus": "3.0.0-4080720251210001",
+    "@dcloudio/uni-components": "3.0.0-4080720251210001",
+    "@dcloudio/uni-h5": "3.0.0-4080720251210001",
+    "@dcloudio/uni-mp-weixin": "3.0.0-4080720251210001",
+    "pinia": "^2.2.6",
+    "vue": "^3.4.21"
+  },
+  "devDependencies": {
+    "@dcloudio/types": "^3.4.8",
+    "@dcloudio/uni-cli-shared": "3.0.0-4080720251210001",
+    "@dcloudio/vite-plugin-uni": "3.0.0-4080720251210001",
+    "@types/node": "^20.14.0",
+    "@vue/tsconfig": "^0.5.1",
+    "miniprogram-api-typings": "^3.12.1",
+    "sass": "^1.77.8",
+    "typescript": "^5.4.5",
+    "vite": "5.2.8",
+    "vue-tsc": "^2.1.10"
+  },
+  "engines": {
+    "node": ">=18.18.0"
+  }
+}
