@@ -4,7 +4,7 @@
 
 ELADMIN 移动端跨平台管理控制台，基于 **uni-app（Vue 3 + TypeScript + Vite + Pinia）** 构建，一套代码覆盖 **H5 / iOS & Android App / 微信小程序**。默认对接 `eladmin-mp`（1-based 分页），并可通过环境变量切换兼容 `eladmin-jpa`（0-based 分页）。
 
-- 本版源码 [GitHub](https://github.com/elunez/eladmin-app)
+- 本版源码 [GitHub](https://github.com/elunez/eladmin-app) · [Gitee](https://gitee.com/elunez/eladmin-app)
 - MyBatis-Plus 后端源码 [GitHub](https://github.com/elunez/eladmin-mp) · [Gitee](https://gitee.com/elunez/eladmin-mp)
 - JPA 后端源码 [GitHub](https://github.com/elunez/eladmin) · [Gitee](https://gitee.com/elunez/eladmin)
 - [移动端文档](https://eladmin.vip/pages/050101/) · [移动端演示](https://eladmin.vip/app-demo) · [桌面端演示](https://eladmin.vip/demo/)

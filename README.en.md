@@ -4,7 +4,7 @@ English | [简体中文](README.md)
 
 ELADMIN Mobile Console is a cross-platform mobile administration app built with **uni-app (Vue 3 + TypeScript + Vite + Pinia)**. A single codebase targets **H5, iOS & Android App, and WeChat Mini Program**. It connects to `eladmin-mp` (1-based pagination) by default and can switch to `eladmin-jpa` (0-based pagination) via environment variables.
 
-- This repository: [GitHub](https://github.com/elunez/eladmin-app)
+- This repository: [GitHub](https://github.com/elunez/eladmin-app) · [Gitee](https://gitee.com/elunez/eladmin-app)
 - MyBatis-Plus back end: [GitHub](https://github.com/elunez/eladmin-mp) · [Gitee](https://gitee.com/elunez/eladmin-mp)
 - JPA back end: [GitHub](https://github.com/elunez/eladmin) · [Gitee](https://gitee.com/elunez/eladmin)
 - [Mobile Docs](https://eladmin.vip/en/pages/050101/) · [Mobile demo](https://eladmin.vip/app-demo) · [Desktop demo](https://eladmin.vip/demo/)
