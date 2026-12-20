@@ -13,6 +13,14 @@ export default defineConfig(({ mode }) => {
         '@': resolve(__dirname, 'src')
       }
     },
+    css: {
+      preprocessorOptions: {
+        scss: {
+          // Vite 5.2 仍通过旧版 Sass JS API 调用 Dart Sass，静默该弃用告警
+          silenceDeprecations: ['legacy-js-api']
+        }
+      }
+    },
     server: {
       host: '0.0.0.0',
       port: 8015,
