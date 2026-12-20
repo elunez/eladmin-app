@@ -35,5 +35,5 @@ onHide(() => {
 </script>
 
 <style lang="scss">
-@import './styles/theme.scss';
+@use './styles/theme.scss';
 </style>

@@ -19,7 +19,9 @@
 
     <!-- 修改密码 -->
     <view v-if="activeTab === 'password'" class="el-card sec-card">
-      <view class="sec-tip">请妥善保管新密码，修改成功后需重新登录。</view>
+      <view class="sec-tip">
+        {{ isDemoProtectedAccount ? '演示环境默认账号（admin / test）不支持修改密码。' : '请妥善保管新密码，修改成功后需重新登录。' }}
+      </view>
 
       <view class="field-item">
         <text class="field-label">当前旧密码</text>
@@ -61,7 +63,9 @@
 
     <!-- 换绑邮箱 -->
     <view v-else class="el-card sec-card">
-      <view class="sec-tip">当前绑定邮箱：{{ userStore.user?.email || '尚未绑定' }}</view>
+      <view class="sec-tip">
+        当前绑定邮箱：{{ userStore.user?.email || '尚未绑定' }}（演示环境不支持修改邮箱）
+      </view>
 
       <view class="field-item">
         <text class="field-label">新邮箱地址</text>
@@ -113,14 +117,19 @@
 </template>
 
 <script setup lang="ts">
-import { onUnmounted, reactive, ref } from 'vue'
+import { computed, onUnmounted, reactive, ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
-import { sendResetEmailCode, updateEmail, updatePass } from '@/api/user'
+import { updatePass } from '@/api/user'
 import { useAppStore, useNoticeStore, useUserStore } from '@/stores'
 
 const appStore = useAppStore()
 const userStore = useUserStore()
 const noticeStore = useNoticeStore()
+
+const isDemoProtectedAccount = computed(() => {
+  const name = userStore.user?.username
+  return name === 'admin' || name === 'test'
+})
 
 const activeTab = ref<'password' | 'email'>('password')
 const submitting = ref(false)
@@ -151,6 +160,10 @@ onUnmounted(() => {
 })
 
 async function submitPass() {
+  if (isDemoProtectedAccount.value) {
+    uni.showToast({ title: '演示环境默认账号不支持修改密码', icon: 'none' })
+    return
+  }
   if (!passForm.oldPass || !passForm.newPass) {
     uni.showToast({ title: '请完整填写旧密码和新密码', icon: 'none' })
     return
@@ -177,42 +190,11 @@ async function submitPass() {
 }
 
 async function handleSendCode() {
-  const mail = emailForm.email.trim()
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) {
-    uni.showToast({ title: '请输入有效的邮箱地址', icon: 'none' })
-    return
-  }
-  sendingCode.value = true
-  try {
-    await sendResetEmailCode(mail)
-    uni.showToast({ title: '验证码已发送，请查收邮件', icon: 'none' })
-    cooldown.value = 60
-    timer = setInterval(() => {
-      cooldown.value -= 1
-      if (cooldown.value <= 0 && timer) {
-        clearInterval(timer)
-        timer = null
-      }
-    }, 1000)
-  } finally {
-    sendingCode.value = false
-  }
+  uni.showToast({ title: '演示环境不支持修改邮箱', icon: 'none' })
 }
 
 async function submitEmail() {
-  if (!emailForm.email.trim() || !emailForm.code.trim() || !emailForm.password) {
-    uni.showToast({ title: '请完整填写邮箱、验证码和密码', icon: 'none' })
-    return
-  }
-  submitting.value = true
-  try {
-    await updateEmail(emailForm.code.trim(), emailForm.email.trim(), emailForm.password)
-    await userStore.fetchUserInfo(true)
-    uni.showToast({ title: '邮箱换绑成功', icon: 'success' })
-    setTimeout(() => uni.navigateBack(), 600)
-  } finally {
-    submitting.value = false
-  }
+  uni.showToast({ title: '演示环境不支持修改邮箱', icon: 'none' })
 }
 </script>
 

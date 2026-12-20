@@ -328,13 +328,6 @@
               text="当前会话"
               tone="blue"
             />
-            <view
-              v-else-if="canKickOnline"
-              class="kick-btn"
-              @tap="openKickConfirm(item)"
-            >
-              <text>强退</text>
-            </view>
           </view>
 
           <view class="session-foot tabular">
@@ -368,7 +361,7 @@
           :class="{ active: logSubTab === 'login' }"
           @tap="switchLogSubTab('login')"
         >
-          <text>登录日志与解锁</text>
+          <text>登录日志</text>
         </view>
       </view>
 
@@ -377,7 +370,7 @@
         <input
           v-model="logQuery"
           class="el-search-input"
-          :placeholder="logSubTab === 'error' ? '搜索异常描述、用户名或 IP' : '搜索用户名、IP 或提示信息'"
+          :placeholder="logSubTab === 'error' ? '搜索异常描述或用户名' : '搜索用户名、地点或提示信息'"
           placeholder-style="color: #94a3b8"
           confirm-type="search"
           @confirm="loadLogs(true)"
@@ -391,7 +384,6 @@
           v-for="err in errorLogList"
           :key="err.id"
           class="el-card log-item-card is-error"
-          @tap="openErrorDetail(err)"
         >
           <view class="log-item-head">
             <view class="log-title-wrap">
@@ -484,12 +476,9 @@
               <view class="job-dot" :class="{ running: !job.isPause }" />
               <text class="job-name ellipsis-1">{{ job.jobName }}</text>
             </view>
-            <switch
-              :checked="!job.isPause"
-              :disabled="!canEditJob"
-              color="#10b981"
-              style="transform: scale(0.8)"
-              @change="handleToggleJob(job)"
+            <StatusBadge
+              :text="job.isPause ? '已暂停' : '运行中'"
+              :tone="job.isPause ? 'amber' : 'green'"
             />
           </view>
 
@@ -514,7 +503,7 @@
             </view>
           </view>
         </view>
-        <text class="pc-hint">复杂 Cron 表达式新增与子任务编排建议在 PC 端操作</text>
+        <text class="pc-hint">演示环境仅支持手动执行与查看执行记录</text>
       </view>
 
       <EmptyState
@@ -524,32 +513,6 @@
         :action-text="jobQuery.trim() ? '清空搜索' : ''"
         @action="clearJobSearch"
       />
-    </view>
-
-    <!-- 在线用户强退底部二次确认弹窗 -->
-    <view v-if="kickTarget" class="sheet-mask" @tap="kickTarget = null" @touchmove.stop.prevent>
-      <view class="sheet-panel" @tap.stop @touchmove.stop>
-        <view class="sheet-head">
-          <view class="kick-modal-head">
-            <view class="kick-warn-icon">
-              <text>!</text>
-            </view>
-            <text class="kick-modal-title">确认强退该会话？</text>
-          </view>
-          <view class="sheet-close" @tap="kickTarget = null">
-            <AppIcon name="close" :color="appStore.isDark ? '#94a3b8' : '#64748b'" :size="28" />
-          </view>
-        </view>
-        <text class="kick-modal-desc">
-          将立即终止 {{ kickTarget.userName }}（{{ kickTarget.address || '未知地点' }} · {{ kickTarget.browser || '未知终端' }}）的登录状态，对方需重新登录。
-        </text>
-        <view class="kick-modal-actions">
-          <button class="el-btn-ghost kick-action-btn" @tap="kickTarget = null">取消</button>
-          <button class="el-btn-danger kick-action-btn" :loading="kicking" @tap="confirmKickOut">
-            确认强退
-          </button>
-        </view>
-      </view>
     </view>
   </view>
 </template>
@@ -563,9 +526,9 @@ import TrendChart, { type TrendSeries } from '@/components/TrendChart.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import { getRedisMonitor, getServerMonitor } from '@/api/monitor'
-import { getOnlineUsers, kickOutUsers } from '@/api/online'
-import { execJob, getJobs, toggleJobPause } from '@/api/job'
-import { getErrorLogs, getLoginLogs, unlockAccount } from '@/api/log'
+import { getOnlineUsers } from '@/api/online'
+import { execJob, getJobs } from '@/api/job'
+import { getErrorLogs, getLoginLogs } from '@/api/log'
 import { useAppStore, useUserStore } from '@/stores'
 import { hasPermission } from '@/utils/permission'
 import { APP_CONFIG } from '@/config/settings'
@@ -603,8 +566,6 @@ const onlineQuery = ref('')
 const onlineList = ref<OnlineUserDto[]>([])
 const onlineTotal = ref(0)
 const onlinePage = ref(1)
-const kickTarget = ref<OnlineUserDto | null>(null)
-const kicking = ref(false)
 
 // 日志状态
 const logSubTab = ref<'error' | 'login'>('error')
@@ -640,7 +601,6 @@ const jobFilters: Array<{ key: 'all' | 'running' | 'paused'; label: string }> = 
 
 const canViewErrorLog = computed(() => hasPermission('errorLog:list'))
 const canViewLoginLog = computed(() => hasPermission('loginLog:list'))
-const canKickOnline = computed(() => hasPermission('online:del'))
 const canUnlockAccount = computed(() => hasPermission('loginLog:unlock'))
 const canEditJob = computed(() => hasPermission('timing:edit'))
 
@@ -773,23 +733,6 @@ function isCurrentSession(item: OnlineUserDto): boolean {
   return false
 }
 
-function openKickConfirm(user: OnlineUserDto) {
-  kickTarget.value = user
-}
-
-async function confirmKickOut() {
-  if (!kickTarget.value || kicking.value) return
-  kicking.value = true
-  try {
-    await kickOutUsers([kickTarget.value.sessionId])
-    uni.showToast({ title: '已强退目标会话', icon: 'success' })
-    kickTarget.value = null
-    loadOnlineUsers(true)
-  } finally {
-    kicking.value = false
-  }
-}
-
 async function loadLogs(reset = true) {
   if (reset) logPage.value = 1
   loadingList.value = true
@@ -825,22 +768,8 @@ function switchLogSubTab(tab: 'error' | 'login') {
   loadLogs(true)
 }
 
-function openErrorDetail(err: SysLog) {
-  uni.setStorageSync('eladmin_tmp_error_log', err)
-  uni.navigateTo({ url: `/pages/ops/error-detail?id=${err.id}` })
-}
-
-function handleUnlock(username: string) {
-  uni.showModal({
-    title: '解锁登录账号',
-    content: `确认清除账号「${username}」的登录失败锁定状态吗？`,
-    success: async (res) => {
-      if (!res.confirm) return
-      await unlockAccount(username)
-      uni.showToast({ title: '账号已解锁', icon: 'success' })
-      loadLogs(true)
-    }
-  })
+function handleUnlock(_username: string) {
+  uni.showToast({ title: '演示环境不允许执行账号解锁操作', icon: 'none' })
 }
 
 async function loadJobs(reset = true) {
@@ -873,17 +802,6 @@ function switchJobFilter(key: 'all' | 'running' | 'paused') {
   if (jobFilter.value === key) return
   jobFilter.value = key
   loadJobs(true)
-}
-
-async function handleToggleJob(job: QuartzJob) {
-  try {
-    await toggleJobPause(job.id)
-    job.isPause = !job.isPause
-    uni.showToast({ title: job.isPause ? '任务已暂停' : '任务已恢复运行', icon: 'none' })
-  } catch {
-    // 失败时回刷列表还原真实开关状态
-    loadJobs(true)
-  }
 }
 
 function handleExecJob(job: QuartzJob) {

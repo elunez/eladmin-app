@@ -39,7 +39,8 @@
   "h5": {
     "title": "ELADMIN 移动控制台",
     "router": {
-      "mode": "hash"
+      "mode": "history",
+      "base": "/app-demo/"
     },
     "rpxCalcMaxDeviceWidth": 480,
     "rpxCalcBaseDeviceWidth": 375,

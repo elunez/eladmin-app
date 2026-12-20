@@ -83,8 +83,9 @@ onLoad(async (query) => {
   }
   try {
     const res = await getMyNoticeDetail(id)
-    detail.value = res
-    // 后端查看详情自动标已读，同步刷新角标
+    detail.value = res ? { ...res, read: true } : null
+    // 演示环境本地会话记录已读并同步角标
+    noticeStore.markDemoRead(id)
     noticeStore.refreshUnreadCount()
   } finally {
     loading.value = false

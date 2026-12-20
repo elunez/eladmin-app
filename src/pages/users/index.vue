@@ -110,7 +110,7 @@
       </view>
 
       <view class="footer-note">
-        <text>已按数据权限范围过滤 · 共 {{ total }} 位成员 · 超管与本人账号受防自锁保护</text>
+        <text>已按数据权限范围过滤 · 共 {{ total }} 位成员 · 演示环境默认账号与本人账号受保护</text>
       </view>
     </view>
 
@@ -233,18 +233,23 @@ function isSelf(u: SysUser): boolean {
   return u.id === userStore.user?.id
 }
 
+/** 演示环境默认账号（id <= 2，即 admin 与 test）禁止修改、分配角色与重置密码 */
+function isDemoProtectedUser(u: SysUser): boolean {
+  return u.id <= 2
+}
+
 function canAssignUserRole(u: SysUser): boolean {
-  if (!hasPermission('user:assignRole') || isSelf(u)) return false
+  if (!hasPermission('user:assignRole') || isSelf(u) || isDemoProtectedUser(u)) return false
   return u.canAssignRole !== false
 }
 
 function canResetUserPwd(u: SysUser): boolean {
-  if (!hasPermission('user:resetPwd') || isSelf(u)) return false
+  if (!hasPermission('user:resetPwd') || isSelf(u) || isDemoProtectedUser(u)) return false
   return u.canResetPwd !== false
 }
 
 function canToggleUserEnabled(u: SysUser): boolean {
-  if (!hasPermission('user:edit') || isSelf(u)) return false
+  if (!hasPermission('user:edit') || isSelf(u) || isDemoProtectedUser(u)) return false
   return u.canEdit !== false
 }
 
@@ -302,6 +307,10 @@ function selectDept(deptId?: number) {
 }
 
 async function openRoleSheet(u: SysUser) {
+  if (isDemoProtectedUser(u)) {
+    uni.showToast({ title: '演示环境不能操作默认账号', icon: 'none' })
+    return
+  }
   roleTarget.value = u
   selectedRoleIds.value = (u.roles || []).map((r) => r.id)
   if (assignableRoles.value.length === 0) {
@@ -340,6 +349,10 @@ async function submitAssignRoles() {
 }
 
 function confirmResetPwd(u: SysUser) {
+  if (isDemoProtectedUser(u)) {
+    uni.showToast({ title: '演示环境不能重置默认账号密码', icon: 'none' })
+    return
+  }
   uni.showModal({
     title: '重置用户密码',
     content: `确认为「${u.nickName || u.username}」生成新的一次性随机密码吗？`,
@@ -365,6 +378,10 @@ function copyResetPassword() {
 }
 
 function confirmToggleStatus(u: SysUser) {
+  if (isDemoProtectedUser(u)) {
+    uni.showToast({ title: '演示环境不能操作默认账号', icon: 'none' })
+    return
+  }
   const nextState = !u.enabled
   uni.showModal({
     title: nextState ? '启用账号' : '禁用账号',

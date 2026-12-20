@@ -34,25 +34,10 @@
       </view>
     </view>
 
-    <!-- 请求参数 -->
-    <view class="el-card">
-      <text class="block-title">请求参数</text>
-      <view class="params-box">
-        <text class="params-code mono" selectable>{{ logItem?.params || '{}' }}</text>
-      </view>
-    </view>
-
-    <!-- 暗色曜石等宽堆栈终端（横向滚动不断词） -->
+    <!-- 暗色曜石等宽堆栈终端（演示环境不公开异常堆栈） -->
     <view class="stack-terminal">
       <view class="terminal-head">
         <text class="terminal-title">异常堆栈信息</text>
-        <view class="terminal-actions">
-          <text class="scroll-hint">横向滚动</text>
-          <view class="copy-stack-btn" @tap="copyStack">
-            <AppIcon name="copy" color="#60a5fa" :size="24" />
-            <text>复制堆栈</text>
-          </view>
-        </view>
       </view>
       <scroll-view scroll-x scroll-y class="terminal-scroll">
         <view class="terminal-inner">
@@ -60,10 +45,6 @@
         </view>
       </scroll-view>
     </view>
-
-    <button class="el-btn-primary share-btn" @tap="copySummaryForDev">
-      复制异常摘要发给研发排查
-    </button>
   </view>
 </template>
 
@@ -71,56 +52,21 @@
 import { computed, ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import StatusBadge from '@/components/StatusBadge.vue'
-import AppIcon from '@/components/AppIcon.vue'
-import { getErrorDetail } from '@/api/log'
 import { useAppStore } from '@/stores'
-import { copyText } from '@/utils/format'
 import type { SysLog } from '@/types/api'
 
 const appStore = useAppStore()
 const logId = ref(0)
 const logItem = ref<SysLog | null>(null)
-const exceptionDetail = ref('')
-const loading = ref(true)
 
-const stackText = computed(() => {
-  if (loading.value) return '正在拉取完整异常堆栈...'
-  return exceptionDetail.value || '暂无堆栈明细（演示环境可能已隐藏详细堆栈）'
-})
+const stackText = computed(() => '演示环境不公开异常堆栈')
 
-function copyStack() {
-  copyText(stackText.value, '完整异常堆栈已复制')
-}
-
-function copySummaryForDev() {
-  const lines = [
-    `[ELADMIN 异常告警] #${logId.value}`,
-    `描述：${logItem.value?.description || '-'}`,
-    `时间：${logItem.value?.createTime || '-'} (${logItem.value?.time || 0}ms)`,
-    `用户：${logItem.value?.username || '匿名'} · IP: ${logItem.value?.requestIp || '-'}`,
-    `方法：${logItem.value?.method || '-'}`,
-    `参数：${logItem.value?.params || '{}'}`,
-    `摘要：${stackText.value.slice(0, 600)}`
-  ]
-  copyText(lines.join('\n'), '异常摘要已复制，可直接发送研发群')
-}
-
-onLoad(async (query) => {
+onLoad((query) => {
   const id = Number(query?.id)
   logId.value = id
   const cached = uni.getStorageSync('eladmin_tmp_error_log') as SysLog | undefined
   if (cached && cached.id === id) {
     logItem.value = cached
-  }
-  if (!id) {
-    loading.value = false
-    return
-  }
-  try {
-    const res = await getErrorDetail(id)
-    exceptionDetail.value = res?.exception || ''
-  } finally {
-    loading.value = false
   }
 })
 </script>

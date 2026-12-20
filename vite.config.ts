@@ -7,10 +7,19 @@ export default defineConfig(({ mode }) => {
   const proxyTarget = env.VITE_DEV_PROXY_TARGET || 'http://127.0.0.1:8000'
 
   return {
+    base: env.VITE_APP_PUBLIC_PATH || '/',
     plugins: [uni()],
     resolve: {
       alias: {
         '@': resolve(__dirname, 'src')
+      }
+    },
+    css: {
+      preprocessorOptions: {
+        scss: {
+          // Vite 5.2 仍通过旧版 Sass JS API 调用 Dart Sass，静默该弃用告警
+          silenceDeprecations: ['legacy-js-api']
+        }
       }
     },
     server: {

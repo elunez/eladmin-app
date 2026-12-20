@@ -56,88 +56,20 @@
       <EmptyState
         v-else-if="!loading"
         :title="activeFilter === 'unread' ? '全部消息已读' : '暂无通知消息'"
-        description="当管理员发布新公告或触发定向站内信时，将通过实时通道自动推送至此"
+        description="管理员发布新公告或站内信后将展示在此"
         glyph="✓"
       />
-    </view>
-
-    <!-- 管理员快速发布公告悬浮按钮（需同时具备 notice:add 与 notice:publish） -->
-    <view v-if="canPublish" class="fab-btn" @tap="openPublishSheet">
-      <text class="fab-plus">+</text>
-    </view>
-
-    <!-- 快速发布公告弹窗 -->
-    <view
-      v-if="publishVisible"
-      class="sheet-mask"
-      @tap="publishVisible = false"
-      @touchmove.stop.prevent
-    >
-      <view class="sheet-panel" @tap.stop @touchmove.stop>
-        <view class="sheet-head">
-          <text class="sheet-heading">快速发布全员公告</text>
-          <view class="sheet-close" @tap="publishVisible = false">
-            <AppIcon name="close" :color="appStore.isDark ? '#94a3b8' : '#64748b'" :size="28" />
-          </view>
-        </view>
-
-        <view class="sheet-scroll">
-          <view class="pub-field">
-            <text class="pub-label">公告标题</text>
-            <input
-              v-model="pubForm.title"
-              class="pub-input"
-              placeholder="例如：系统例行维护通知"
-              placeholder-style="color: #94a3b8"
-            />
-          </view>
-
-          <view class="pub-field">
-            <text class="pub-label">重要级别</text>
-            <view class="level-row">
-              <view
-                v-for="lv in levelOptions"
-                :key="lv.value"
-                class="level-btn"
-                :class="{ active: pubForm.level === lv.value }"
-                @tap="pubForm.level = lv.value"
-              >
-                <text>{{ lv.label }}</text>
-              </view>
-            </view>
-          </view>
-
-          <view class="pub-field is-last">
-            <text class="pub-label">公告正文</text>
-            <textarea
-              v-model="pubForm.content"
-              class="pub-textarea"
-              placeholder="输入公告内容，发布后将推送给全体成员"
-              placeholder-style="color: #94a3b8"
-            />
-          </view>
-        </view>
-
-        <view class="pub-actions">
-          <button class="el-btn-ghost pub-btn" @tap="publishVisible = false">取消</button>
-          <button class="el-btn-primary pub-btn" :loading="publishing" @tap="submitPublish">
-            立即发布
-          </button>
-        </view>
-      </view>
     </view>
   </view>
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { onPullDownRefresh, onReachBottom, onShow } from '@dcloudio/uni-app'
 import StatusBadge from '@/components/StatusBadge.vue'
 import EmptyState from '@/components/EmptyState.vue'
-import AppIcon from '@/components/AppIcon.vue'
-import { createAndPublishNotice, getMyNotices } from '@/api/notice'
+import { getMyNotices } from '@/api/notice'
 import { useAppStore, useNoticeStore, useUserStore } from '@/stores'
-import { hasAllPermissions } from '@/utils/permission'
 import { formatShortTime, stripHtml, type ToneType } from '@/utils/format'
 import type { UserNoticeVo } from '@/types/api'
 
@@ -154,21 +86,6 @@ const pageSize = 15
 const total = ref(0)
 const loading = ref(false)
 
-const publishVisible = ref(false)
-const publishing = ref(false)
-const pubForm = reactive({
-  title: '',
-  level: 'IMPORTANT' as 'NORMAL' | 'IMPORTANT' | 'URGENT',
-  content: ''
-})
-
-const levelOptions: Array<{ label: string; value: 'NORMAL' | 'IMPORTANT' | 'URGENT' }> = [
-  { label: '普通', value: 'NORMAL' },
-  { label: '重要', value: 'IMPORTANT' },
-  { label: '紧急', value: 'URGENT' }
-]
-
-const canPublish = computed(() => hasAllPermissions(['notice:add', 'notice:publish']))
 const hasMore = computed(() => list.value.length < total.value)
 
 const filterTabs = computed(() => [
@@ -210,9 +127,18 @@ async function fetchList(reset = true) {
       params.type = activeFilter.value
     }
     const res = await getMyNotices(params)
-    const rows = res?.content || []
-    list.value = reset ? rows : [...list.value, ...rows]
-    total.value = res?.totalElements ?? list.value.length
+    const mapped = noticeStore.applyDemoReadState(res?.content || [])
+    if (activeFilter.value === 'unread') {
+      const unreadRows = mapped.filter((item) => item && !item.read)
+      list.value = reset ? unreadRows : [...list.value, ...unreadRows]
+      const rawTotal = Number(res?.totalElements) || 0
+      total.value = noticeStore.demoAllRead
+        ? 0
+        : Math.max(0, rawTotal - noticeStore.demoReadIds.length)
+    } else {
+      list.value = reset ? mapped : [...list.value, ...mapped]
+      total.value = res?.totalElements ?? list.value.length
+    }
   } finally {
     loading.value = false
   }
@@ -239,40 +165,6 @@ async function handleMarkAll() {
   }
 }
 
-function openPublishSheet() {
-  pubForm.title = ''
-  pubForm.level = 'IMPORTANT'
-  pubForm.content = ''
-  publishVisible.value = true
-}
-
-async function submitPublish() {
-  if (!pubForm.title.trim()) {
-    uni.showToast({ title: '请填写公告标题', icon: 'none' })
-    return
-  }
-  if (!pubForm.content.trim()) {
-    uni.showToast({ title: '请填写公告正文', icon: 'none' })
-    return
-  }
-  publishing.value = true
-  try {
-    await createAndPublishNotice({
-      title: pubForm.title.trim(),
-      type: 'ANNOUNCEMENT',
-      level: pubForm.level,
-      content: pubForm.content.trim(),
-      targetType: 'ALL'
-    })
-    publishVisible.value = false
-    uni.showToast({ title: '公告已发布', icon: 'success' })
-    noticeStore.refreshUnreadCount()
-    fetchList(true)
-  } finally {
-    publishing.value = false
-  }
-}
-
 onShow(async () => {
   appStore.applyTabBarTheme()
   const ok = await userStore.ensureAuth()
@@ -283,9 +175,6 @@ onShow(async () => {
 })
 
 onPullDownRefresh(async () => {
-  if (noticeStore.wsStatus === 'disconnected') {
-    noticeStore.initRealtime()
-  }
   await Promise.allSettled([noticeStore.refreshUnreadCount(), fetchList(true)])
   uni.stopPullDownRefresh()
 })

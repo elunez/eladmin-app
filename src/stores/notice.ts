@@ -1,11 +1,15 @@
 import { defineStore } from 'pinia'
 import { getUnreadCount, markAllNoticeRead } from '@/api/notice'
-import { noticeSocket, type NoticeSocketPayload, type WsStatus } from '@/utils/websocket'
+import type { WsStatus } from '@/utils/websocket'
 import { safeSyncTabBarBadge } from '@/utils/tabbar'
+import type { UserNoticeVo } from '@/types/api'
 
 export const useNoticeStore = defineStore('notice', {
   state: () => ({
     unreadCount: 0,
+    rawUnreadCount: 0,
+    demoReadIds: [] as number[],
+    demoAllRead: false,
     wsStatus: 'disconnected' as WsStatus,
     lastPushTick: 0,
     lastPushTitle: ''
@@ -21,46 +25,59 @@ export const useNoticeStore = defineStore('notice', {
       this.unreadCount = Math.max(0, Number(count) || 0)
       this.syncTabBarBadge()
     },
+    isDemoRead(id?: number): boolean {
+      return this.demoAllRead || (id != null && this.demoReadIds.includes(id))
+    },
+    syncDemoUnreadCount() {
+      if (this.demoAllRead) {
+        this.setUnreadCount(0)
+        return
+      }
+      this.setUnreadCount(Math.max(0, this.rawUnreadCount - this.demoReadIds.length))
+    },
+    applyDemoReadState(list: UserNoticeVo[]): UserNoticeVo[] {
+      if (!Array.isArray(list)) return []
+      return list.map((item) => {
+        if (!item) return item
+        if (this.isDemoRead(item.id)) {
+          return { ...item, read: true }
+        }
+        return item
+      })
+    },
+    markDemoRead(id: number) {
+      if (id && !this.demoReadIds.includes(id)) {
+        this.demoReadIds.push(id)
+      }
+      this.syncDemoUnreadCount()
+    },
     async refreshUnreadCount() {
       try {
         const res = await getUnreadCount()
-        this.setUnreadCount(Number(res?.count) || 0)
+        this.rawUnreadCount = Math.max(0, Number(res?.count) || 0)
+        this.syncDemoUnreadCount()
       } catch {
         // 忽略后台静默刷新异常
       }
     },
     async markAllRead() {
       await markAllNoticeRead()
+      this.demoAllRead = true
       this.setUnreadCount(0)
       this.lastPushTick = Date.now()
     },
     initRealtime() {
-      noticeSocket.setListener({
-        onStatusChange: (status) => {
-          this.wsStatus = status
-        },
-        onNotice: (payload: NoticeSocketPayload) => {
-          this.refreshUnreadCount()
-          this.lastPushTick = Date.now()
-          const action = payload.data?.action
-          const title = payload.data?.title || payload.msg || '收到一条新消息'
-          if (action === 'PUBLISH') {
-            this.lastPushTitle = title
-            uni.showToast({
-              title: `新消息：${title.slice(0, 20)}`,
-              icon: 'none',
-              duration: 2600
-            })
-          }
-        }
-      })
-      noticeSocket.connect()
+      // 演示环境后端已关闭 WebSocket 通道，避免无效 403 重连，仅通过 HTTP 刷新未读数
+      this.wsStatus = 'disconnected'
     },
     pauseRealtime() {
-      noticeSocket.disconnect()
+      this.wsStatus = 'disconnected'
     },
     stopRealtime() {
-      noticeSocket.disconnect()
+      this.wsStatus = 'disconnected'
+      this.rawUnreadCount = 0
+      this.demoReadIds = []
+      this.demoAllRead = false
       this.setUnreadCount(0)
     }
   }

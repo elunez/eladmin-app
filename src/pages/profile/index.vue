@@ -8,9 +8,6 @@
           <view v-else class="hero-avatar-fallback">
             <text class="hero-initial">{{ userInitial }}</text>
           </view>
-          <view class="cam-badge">
-            <AppIcon name="camera" color="#ffffff" :size="22" :stroke-width="2.1" />
-          </view>
         </view>
         <view class="hero-info">
           <view class="name-line">
@@ -45,7 +42,7 @@
             <AppIcon name="chevron-right" color="#94a3b8" :size="28" />
           </view>
         </view>
-        <view class="menu-row bordered" @tap="go('/pages/profile/security?tab=password')">
+        <view class="menu-row bordered" @tap="handleOpenPass">
           <view class="menu-left">
             <view class="menu-icon-box" style="background-color: #ecfdf5">
               <AppIcon name="shield" color="#10b981" :size="30" />
@@ -53,11 +50,11 @@
             <text class="menu-label">修改登录密码</text>
           </view>
           <view class="menu-right">
-            <text class="menu-val">保障账号安全</text>
+            <text class="menu-val">{{ isDemoProtectedAccount ? '默认账号受保护' : '保障账号安全' }}</text>
             <AppIcon name="chevron-right" color="#94a3b8" :size="28" />
           </view>
         </view>
-        <view class="menu-row bordered" @tap="go('/pages/profile/security?tab=email')">
+        <view class="menu-row bordered" @tap="handleOpenEmail">
           <view class="menu-left">
             <view class="menu-icon-box" style="background-color: #f0f9ff">
               <AppIcon name="mail" color="#0284c7" :size="30" />
@@ -177,7 +174,6 @@ import { onShow } from '@dcloudio/uni-app'
 import AppIcon from '@/components/AppIcon.vue'
 import { APP_CONFIG } from '@/config/settings'
 import { getUserLoginLogs } from '@/api/log'
-import { uploadAvatar } from '@/api/user'
 import { useAppStore, useNoticeStore, useUserStore } from '@/stores'
 import { formatShortTime, getAvatarUrl, stripHtml } from '@/utils/format'
 import type { SysLoginLog } from '@/types/api'
@@ -201,6 +197,10 @@ const aboutCopyrightText = computed(() => {
 
 const avatarUrl = computed(() => getAvatarUrl(userStore.user?.avatarName))
 const userInitial = computed(() => (userStore.displayName || '管').slice(0, 1))
+const isDemoProtectedAccount = computed(() => {
+  const name = userStore.user?.username
+  return name === 'admin' || name === 'test'
+})
 
 const latestLoginTime = computed(() => {
   if (!latestLogin.value) return '暂无记录'
@@ -221,23 +221,19 @@ function onToggleDark(e: Event | { detail?: { value?: boolean } }) {
 }
 
 function handleChangeAvatar() {
-  uni.chooseImage({
-    count: 1,
-    sizeType: ['compressed'],
-    sourceType: ['album', 'camera'],
-    success: async (res) => {
-      const filePath = res.tempFilePaths?.[0]
-      if (!filePath) return
-      uni.showLoading({ title: '上传头像中...' })
-      try {
-        await uploadAvatar(filePath)
-        await userStore.fetchUserInfo(true)
-        uni.showToast({ title: '头像已更新', icon: 'success' })
-      } finally {
-        uni.hideLoading()
-      }
-    }
-  })
+  uni.showToast({ title: '演示环境不支持修改头像', icon: 'none' })
+}
+
+function handleOpenPass() {
+  if (isDemoProtectedAccount.value) {
+    uni.showToast({ title: '演示环境默认账号不支持修改密码', icon: 'none' })
+    return
+  }
+  go('/pages/profile/security?tab=password')
+}
+
+function handleOpenEmail() {
+  uni.showToast({ title: '演示环境不支持修改邮箱', icon: 'none' })
 }
 
 function showAbout() {

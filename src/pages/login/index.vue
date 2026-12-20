@@ -98,6 +98,12 @@
           >
             {{ submitting ? '登录中...' : '登录' }}
           </button>
+
+          <view class="demo-account-bar">
+            <text class="demo-account-item" @tap="fillDemoAccount('admin')">管理员 admin / 123456</text>
+            <text class="demo-account-sep">·</text>
+            <text class="demo-account-item" @tap="fillDemoAccount('test')">普通用户 test / 123456</text>
+          </view>
         </view>
       </view>
 
@@ -133,6 +139,11 @@ const form = reactive({
   uuid: '',
   rememberMe: true
 })
+
+function fillDemoAccount(username: 'admin' | 'test') {
+  form.username = username
+  form.password = '123456'
+}
 
 const focusedField = ref('')
 const showPassword = ref(false)
@@ -445,5 +456,24 @@ async function handleLogin() {
 .footer-text {
   font-size: 22rpx;
   color: var(--el-text-muted);
+}
+
+.demo-account-bar {
+  margin-top: 24rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10rpx;
+  font-size: 22rpx;
+  color: var(--el-text-muted);
+}
+
+.demo-account-item:active {
+  color: var(--el-primary);
+}
+
+.demo-account-sep {
+  opacity: 0.6;
 }
 </style>

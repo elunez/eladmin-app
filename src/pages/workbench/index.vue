@@ -312,7 +312,7 @@ async function loadDashboard() {
   const tasks: Promise<unknown>[] = [
     noticeStore.refreshUnreadCount(),
     getMyNotices({ page: 1, size: 4 }, true).then((res) => {
-      recentNotices.value = res?.content || []
+      recentNotices.value = noticeStore.applyDemoReadState(res?.content || [])
     })
   ]
 
@@ -363,7 +363,7 @@ watch(
     if (userStore.isLoggedIn) {
       getMyNotices({ page: 1, size: 4 }, true)
         .then((res) => {
-          recentNotices.value = res?.content || []
+          recentNotices.value = noticeStore.applyDemoReadState(res?.content || [])
         })
         .catch(() => {})
     }
