@@ -13,6 +13,39 @@ The demo account is `admin` with the password `123456`.
 
 > **Note**: the user interface and code comments are in Chinese.
 
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center">
+      <img src="https://eladmin.vip/images/2026/app-login.png" width="240" alt="Mobile login screen" /><br />
+      Login
+    </td>
+    <td align="center">
+      <img src="https://eladmin.vip/images/2026/app-workbench.png" width="240" alt="Mobile workbench home" /><br />
+      Workbench
+    </td>
+    <td align="center">
+      <img src="https://eladmin.vip/images/2026/app-apps.png" width="240" alt="Mobile all apps and pinned shortcuts" /><br />
+      All Apps
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="https://eladmin.vip/images/2026/app-monitor.png" width="240" alt="Mobile server monitor and trend chart" /><br />
+      Server Monitor
+    </td>
+    <td align="center">
+      <img src="https://eladmin.vip/images/2026/app-users.png" width="240" alt="Mobile user management" /><br />
+      User Management
+    </td>
+    <td align="center">
+      <img src="https://eladmin.vip/images/2026/app-profile.png" width="240" alt="Mobile profile center" /><br />
+      Profile
+    </td>
+  </tr>
+</table>
+
 ## Quick Start
 
 1. Start the ELADMIN back end (`eladmin-mp` or `eladmin-jpa`, listening on port `8000` by default).

@@ -11,6 +11,39 @@ ELADMIN 移动端跨平台管理控制台，基于 **uni-app（Vue 3 + TypeScrip
 
 在线演示账号为 `admin`，密码为 `123456`。
 
+## 界面预览
+
+<table>
+  <tr>
+    <td align="center">
+      <img src="https://eladmin.vip/images/2026/app-login.png" width="240" alt="移动端登录界面" /><br />
+      登录界面
+    </td>
+    <td align="center">
+      <img src="https://eladmin.vip/images/2026/app-workbench.png" width="240" alt="移动端工作台首页" /><br />
+      工作台
+    </td>
+    <td align="center">
+      <img src="https://eladmin.vip/images/2026/app-apps.png" width="240" alt="移动端全部应用与自定义常用" /><br />
+      全部应用
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="https://eladmin.vip/images/2026/app-monitor.png" width="240" alt="移动端服务监控与实时趋势图" /><br />
+      服务监控
+    </td>
+    <td align="center">
+      <img src="https://eladmin.vip/images/2026/app-users.png" width="240" alt="移动端用户管理" /><br />
+      用户管理
+    </td>
+    <td align="center">
+      <img src="https://eladmin.vip/images/2026/app-profile.png" width="240" alt="移动端个人中心" /><br />
+      个人中心
+    </td>
+  </tr>
+</table>
+
 ## 快速开始
 
 1. 先启动后端服务（`eladmin-mp` 或 `eladmin-jpa`，默认监听端口 `8000`）。
