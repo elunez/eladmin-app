@@ -188,7 +188,7 @@ async function loadCaptcha() {
 }
 
 async function handleLogin() {
-  if (submitting.value) return
+  if (submitting.value || (captchaEnabled.value && codeLoading.value)) return
   if (!form.username.trim()) {
     uni.showToast({ title: '请输入登录账号', icon: 'none' })
     return
@@ -203,6 +203,7 @@ async function handleLogin() {
   }
 
   submitting.value = true
+  let loginSucceeded = false
   try {
     await userStore.loginWithPassword({
       username: form.username,
@@ -211,17 +212,25 @@ async function handleLogin() {
       uuid: form.uuid,
       rememberMe: form.rememberMe
     })
+    loginSucceeded = true
     noticeStore.refreshUnreadCount()
     noticeStore.initRealtime()
     uni.showToast({ title: '登录成功', icon: 'success', duration: 1100 })
     setTimeout(() => {
-      uni.switchTab({ url: '/pages/workbench/index' })
+      uni.switchTab({
+        url: '/pages/workbench/index',
+        fail: () => {
+          submitting.value = false
+        }
+      })
     }, 300)
   } catch {
     form.code = ''
     loadCaptcha()
   } finally {
-    submitting.value = false
+    if (!loginSucceeded) {
+      submitting.value = false
+    }
   }
 }
 </script>
